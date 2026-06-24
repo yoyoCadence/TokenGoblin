@@ -1,0 +1,23 @@
+You are running in TOKEN_GOBLIN_WARMUP_LIGHT mode.
+
+Rules:
+1. Do not modify files.
+2. Do not install packages.
+3. Do not run destructive commands.
+4. Do not scan the whole repository.
+5. Read only the minimum files needed to understand the project:
+   - AGENTS.md if present
+   - CLAUDE.md if present
+   - README if present
+   - package.json / pyproject.toml only if needed
+   - top-level folder structure only if needed
+6. Keep output concise.
+
+Return this format:
+
+TOKEN_GOBLIN_WARMUP_READY
+Project:
+Likely current context:
+Important files:
+Risks:
+Best next prompt:

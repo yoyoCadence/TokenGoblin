@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TokenGoblin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <strong>TokenGoblin</strong>
+      <span>Local AI session control</span>
+    </div>
+    <nav>
+      <button class="nav-button active" data-view="dashboard">Dashboard</button>
+      <button class="nav-button" data-view="manual">Manual Run</button>
+      <button class="nav-button" data-view="schedules">Schedules</button>
+      <button class="nav-button" data-view="projects">Projects</button>
+      <button class="nav-button" data-view="runs">Runs / Logs</button>
+      <button class="nav-button" data-view="doctor">Doctor</button>
+      <button class="nav-button" data-view="settings">Settings</button>
+    </nav>
+  </aside>
+
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1 id="view-title">Dashboard</h1>
+        <p id="status-line">Loading local status...</p>
+      </div>
+      <button id="refresh-all" class="secondary">Refresh</button>
+    </header>
+
+    <section id="dashboard" class="view active">
+      <div class="grid cards">
+        <article class="status-card">
+          <span>Today Total</span>
+          <strong id="today-total">0</strong>
+        </article>
+        <article class="status-card good">
+          <span>Successful</span>
+          <strong id="today-success">0</strong>
+        </article>
+        <article class="status-card bad">
+          <span>Failed</span>
+          <strong id="today-failed">0</strong>
+        </article>
+        <article class="status-card warn">
+          <span>Skipped</span>
+          <strong id="today-skipped">0</strong>
+        </article>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <h2>Status</h2>
+          <div id="dashboard-status" class="stack"></div>
+        </section>
+        <section class="panel">
+          <h2>Control Cards</h2>
+          <div class="mini-card-row">
+            <button class="quick-run" data-tool="claude" data-strategy="quota_primer">Claude Primer</button>
+            <button class="quick-run" data-tool="codex" data-strategy="quota_primer">Codex Primer</button>
+            <button data-jump="manual">Warmup</button>
+            <button data-jump="doctor">Doctor Check</button>
+          </div>
+          <div id="last-run-summary" class="detail-box"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="manual" class="view">
+      <section class="panel">
+        <h2>Manual Trigger</h2>
+        <div class="form-grid">
+          <label>Project <select id="manual-project"></select></label>
+          <label>Tool
+            <select id="manual-tool">
+              <option value="claude">claude</option>
+              <option value="codex">codex</option>
+            </select>
+          </label>
+          <label>Strategy <select id="manual-strategy"></select></label>
+          <label class="check-row"><input id="manual-dry-run" type="checkbox" checked> Dry run</label>
+        </div>
+        <div class="button-row">
+          <button id="preview-run" class="secondary">Preview Command</button>
+          <button id="run-now">Run Selected</button>
+        </div>
+        <h3>Quick Runs</h3>
+        <div id="quick-run-grid" class="quick-grid"></div>
+        <h3>Command Preview</h3>
+        <pre id="command-preview" class="log-box">No command preview yet.</pre>
+        <h3>Run Result</h3>
+        <div id="manual-result" class="detail-box"></div>
+      </section>
+    </section>
+
+    <section id="schedules" class="view">
+      <section class="panel">
+        <div class="section-head">
+          <h2>Schedule Manager</h2>
+          <button id="schedule-check" class="secondary">Run Schedule Check</button>
+        </div>
+        <div id="schedule-list" class="stack"></div>
+      </section>
+    </section>
+
+    <section id="projects" class="view">
+      <section class="panel">
+        <div class="section-head">
+          <h2>Project Settings</h2>
+          <button id="save-projects">Save Projects</button>
+        </div>
+        <div id="project-list" class="stack"></div>
+      </section>
+    </section>
+
+    <section id="runs" class="view">
+      <section class="panel">
+        <h2>Runs / Logs</h2>
+        <div class="filter-row">
+          <select id="runs-range">
+            <option value="today">Today</option>
+            <option value="7d">Last 7 days</option>
+            <option value="all">All</option>
+          </select>
+          <select id="runs-project"><option value="">All projects</option></select>
+          <select id="runs-tool">
+            <option value="">All tools</option>
+            <option value="claude">claude</option>
+            <option value="codex">codex</option>
+          </select>
+          <select id="runs-strategy"><option value="">All strategies</option></select>
+          <select id="runs-status">
+            <option value="">All statuses</option>
+            <option value="success">success</option>
+            <option value="failed">failed</option>
+            <option value="skipped">skipped</option>
+            <option value="timeout">timeout</option>
+            <option value="running">running</option>
+          </select>
+          <button id="load-runs" class="secondary">Apply</button>
+        </div>
+        <div class="table-wrap">
+          <table id="runs-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Project</th>
+                <th>Tool</th>
+                <th>Strategy</th>
+                <th>Schedule</th>
+                <th>Status</th>
+                <th>Exit</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="run-detail" class="detail-box"></div>
+      </section>
+    </section>
+
+    <section id="doctor" class="view">
+      <section class="panel">
+        <div class="section-head">
+          <h2>Doctor</h2>
+          <button id="run-doctor">Run Doctor</button>
+        </div>
+        <div id="doctor-output" class="stack"></div>
+      </section>
+      <section class="panel">
+        <h2>Windows Task Scheduler</h2>
+        <p class="quiet">Copy this command into an elevated or regular PowerShell session, depending on your local task policy.</p>
+        <pre id="task-command" class="log-box">Loading command...</pre>
+        <button id="copy-task-command" class="secondary">Copy Command</button>
+      </section>
+    </section>
+
+    <section id="settings" class="view">
+      <section class="panel">
+        <div class="section-head">
+          <h2>Config JSON</h2>
+          <button id="save-config-json">Save Config</button>
+        </div>
+        <textarea id="config-json" spellcheck="false"></textarea>
+        <div id="settings-result" class="detail-box"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

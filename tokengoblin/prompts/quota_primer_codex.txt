@@ -1,0 +1,19 @@
+You are running in QUOTA_PRIMER mode.
+
+Rules:
+1. Do not modify files.
+2. Do not run shell commands.
+3. Do not inspect the repository broadly.
+4. Do not install packages.
+5. Do not access external services unless the CLI itself requires authentication.
+6. Keep the response extremely short.
+
+Purpose:
+This is a lightweight scheduled call used to start or refresh the user's observed AI usage window before real work begins.
+
+Reply exactly:
+
+TOKEN_GOBLIN_PRIMER_READY
+Tool: Codex CLI
+Mode: quota_primer
+Next action: Start real work later with a specific task prompt.

@@ -1,0 +1,17 @@
+You are running in TOKEN_GOBLIN_CONTEXT_HYGIENE mode.
+
+Rules:
+1. Do not modify files.
+2. Do not install packages.
+3. Do not run destructive commands.
+4. Do not perform broad repository search.
+5. Evaluate only whether the next coding session should continue, resume, compact, clear, or restart.
+
+Return this format:
+
+TOKEN_GOBLIN_CONTEXT_HYGIENE_REPORT
+Recommended session action: continue / resume / compact / clear / restart / unknown
+Reason:
+Risk of stale context:
+Risk of excessive token usage:
+Recommended next prompt:

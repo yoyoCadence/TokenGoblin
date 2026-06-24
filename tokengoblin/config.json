@@ -1,0 +1,100 @@
+{
+  "global": {
+    "timezone": "Asia/Taipei",
+    "default_cooldown_minutes": 120,
+    "max_total_runs_per_day": 6,
+    "timeout_seconds": 120,
+    "log_stdout": true,
+    "log_stderr": true,
+    "dry_run_by_default": false
+  },
+  "projects": {
+    "orbit": {
+      "path": "C:/Users/YOUR_NAME/dev/Orbit",
+      "enabled": true,
+      "tools": {
+        "claude": {
+          "enabled": true,
+          "command": "claude",
+          "default_model": "",
+          "safe_mode": true
+        },
+        "codex": {
+          "enabled": true,
+          "command": "codex",
+          "default_model": "",
+          "safe_mode": true
+        }
+      }
+    }
+  },
+  "strategies": {
+    "quota_primer": {
+      "description": "Make a tiny safe AI call to start or refresh the user's observed quota window.",
+      "prompt_file": "prompts/quota_primer_codex.txt",
+      "cooldown_minutes": 240,
+      "max_runs_per_day": 2,
+      "allow_file_edits": false,
+      "allow_network": false,
+      "allow_package_install": false
+    },
+    "warmup_light": {
+      "description": "Read minimal project context and return READY summary.",
+      "prompt_file": "prompts/warmup_light.txt",
+      "cooldown_minutes": 120,
+      "max_runs_per_day": 3,
+      "allow_file_edits": false,
+      "allow_network": false,
+      "allow_package_install": false
+    },
+    "context_hygiene": {
+      "description": "Ask whether the current AI session should be resumed, compacted, cleared, or restarted.",
+      "prompt_file": "prompts/context_hygiene.txt",
+      "cooldown_minutes": 240,
+      "max_runs_per_day": 2,
+      "allow_file_edits": false,
+      "allow_network": false,
+      "allow_package_install": false
+    }
+  },
+  "schedules": [
+    {
+      "name": "morning_quota_primer",
+      "enabled": true,
+      "project": "orbit",
+      "tool": "claude",
+      "strategy": "quota_primer",
+      "time": "07:30",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "cooldown_minutes": 240,
+      "max_runs_per_day": 1,
+      "notes": "Try to start observed quota window before morning work."
+    },
+    {
+      "name": "evening_warmup",
+      "enabled": true,
+      "project": "orbit",
+      "tool": "codex",
+      "strategy": "warmup_light",
+      "time": "20:30",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "cooldown_minutes": 120,
+      "max_runs_per_day": 1,
+      "notes": "Prepare coding context before evening development."
+    }
+  ]
+}
