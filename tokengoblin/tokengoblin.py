@@ -770,6 +770,12 @@ def failure_result(
     }
 
 
+def as_text(value: str | bytes | None) -> str:
+    if value is None:
+        return ""
+    return value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value
+
+
 def run_strategy(
     project: str,
     tool: str,
@@ -861,8 +867,9 @@ def run_strategy(
         exit_code = completed.returncode
         status = "success" if completed.returncode == 0 else "failed"
     except subprocess.TimeoutExpired as exc:
-        stdout = exc.stdout or ""
-        stderr = (exc.stderr or "") + f"\nCommand timed out after {plan.timeout_seconds} seconds.\n"
+        # On a timeout the captured output is bytes even with text=True.
+        stdout = as_text(exc.stdout)
+        stderr = as_text(exc.stderr) + f"\nCommand timed out after {plan.timeout_seconds} seconds.\n"
         exit_code = None
         status = "timeout"
         skip_reason = "timeout"
