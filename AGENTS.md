@@ -25,7 +25,7 @@ This file is the shared collaboration contract for Codex, Claude Code, and human
 
 - **Main entry points:** Root `tokengoblin.py` launcher, implementation in `tokengoblin/tokengoblin.py`, web UI served from `tokengoblin/web/`.
 - **Storage / data model:** JSON config at `tokengoblin/config.json`; SQLite database at `tokengoblin/data/tokengoblin.sqlite` with `runs` and `schedule_state` tables.
-- **Test coverage:** MVP is verified through CLI smoke checks and standard-library compilation.
+- **Test coverage:** CLI smoke checks, plus standard-library unit tests for schedule evaluation (`python -m unittest discover -s tests`, run in CI).
 - **Deployment / cache notes:** Local-only utility. Use Windows Task Scheduler to call `python tokengoblin.py schedule-check`; UI is started manually with `python tokengoblin.py ui`.
 
 ---

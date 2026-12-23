@@ -1026,12 +1026,17 @@ def get_run_detail(run_id: int) -> dict[str, Any] | None:
 
 
 def schedule_window(config: dict[str, Any], schedule: dict[str, Any], dt: datetime) -> tuple[datetime, datetime] | None:
+    """The execution window that holds dt, else today's. A window that starts late in the evening runs past
+    midnight, so yesterday's window is the one that holds a check made just after midnight."""
     parsed_time = parse_hhmm(str(schedule.get("time", "")))
     if parsed_time is None:
         return None
-    start = dt.replace(hour=parsed_time.hour, minute=parsed_time.minute, second=0, microsecond=0)
-    end = start + timedelta(minutes=WINDOW_MINUTES)
-    return start, end
+    windows = []
+    for days_back in (0, 1):
+        day = dt - timedelta(days=days_back)
+        start = day.replace(hour=parsed_time.hour, minute=parsed_time.minute, second=0, microsecond=0)
+        windows.append((start, start + timedelta(minutes=WINDOW_MINUTES)))
+    return next((w for w in windows if w[0] <= dt < w[1]), windows[0])
 
 
 def evaluate_schedule(
@@ -1062,14 +1067,14 @@ def evaluate_schedule(
     if strategy not in strategies:
         return {"eligible": False, "reason": "strategy not configured"}
 
-    weekday = VALID_DAYS[current.weekday()]
-    if weekday not in schedule.get("days", []):
-        return {"eligible": False, "reason": f"not scheduled for {weekday}"}
-
     window = schedule_window(config, schedule, current)
     if window is None:
         return {"eligible": False, "reason": "invalid schedule time"}
     window_start, window_end = window
+    # The day the window belongs to: for a check just after midnight, the day the window opened.
+    weekday = VALID_DAYS[window_start.weekday()]
+    if weekday not in schedule.get("days", []):
+        return {"eligible": False, "reason": f"not scheduled for {weekday}"}
     if not (window_start <= current < window_end):
         return {"eligible": False, "reason": "outside execution window"}
     if schedule_ran_in_window(name, window_start, window_end):
