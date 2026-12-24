@@ -1379,6 +1379,23 @@ class TokenGoblinHandler(BaseHTTPRequestHandler):
     def send_error_json(self, message: str, status: int = 400) -> None:
         self.send_json({"ok": False, "error": message}, status)
 
+    def local_request_problem(self, write: bool) -> str | None:
+        """Why this request may not come from TokenGoblin's own page, or None. Any web page the user has open can
+        send requests to 127.0.0.1, so the API only answers its own host name, and a request that changes something
+        must be JSON (which other sites cannot send without the browser asking first) from the UI's own origin."""
+        port = self.server.server_address[1]
+        allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if (self.headers.get("Host") or "").lower() not in allowed_hosts:
+            return "requests must be addressed to 127.0.0.1 or localhost"
+        if write:
+            content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if content_type != "application/json":
+                return "requests that change something must send JSON"
+            origin = self.headers.get("Origin")
+            if origin is not None and origin.lower() not in {f"http://{h}" for h in allowed_hosts}:
+                return "requests must come from the TokenGoblin page"
+        return None
+
     def read_json_body(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(length) if length else b"{}"
@@ -1397,6 +1414,10 @@ class TokenGoblinHandler(BaseHTTPRequestHandler):
             parsed = urlparse(self.path)
             path = parsed.path
             query = parse_qs(parsed.query)
+            problem = self.local_request_problem(write=False)
+            if problem:
+                self.send_error_json(problem, HTTPStatus.FORBIDDEN)
+                return
             if path == "/api/status":
                 self.send_json(status_payload())
             elif path == "/api/config":
@@ -1440,6 +1461,10 @@ class TokenGoblinHandler(BaseHTTPRequestHandler):
         try:
             parsed = urlparse(self.path)
             path = parsed.path
+            problem = self.local_request_problem(write=True)
+            if problem:
+                self.send_error_json(problem, HTTPStatus.FORBIDDEN)
+                return
             payload = self.read_json_body()
             if path == "/api/config":
                 config = payload.get("config", payload)
