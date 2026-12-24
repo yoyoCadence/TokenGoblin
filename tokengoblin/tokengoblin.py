@@ -1264,6 +1264,20 @@ def doctor_checks() -> dict[str, Any]:
     validation_errors = validate_config(config)
     add("config_valid", not validation_errors, "config valid" if not validation_errors else "; ".join(validation_errors))
 
+    # Schedules, daily limits and run dates follow global.timezone. Without time zone data (Windows has none unless
+    # the tzdata package is installed) or with a misspelt name, the computer's own clock zone is used instead.
+    timezone_name = str(config.get("global", {}).get("timezone", "Asia/Taipei"))
+    if local_timezone(config) is not None:
+        add("timezone", True, f"timezone {timezone_name}", timezone=timezone_name)
+    else:
+        add(
+            "timezone",
+            False,
+            f"timezone {timezone_name} is not available, so schedules use this computer's own time zone. "
+            "Check the name (for example Asia/Taipei) or install time zone data: py -3 -m pip install tzdata",
+            timezone=timezone_name,
+        )
+
     prompt_paths: set[Path] = set()
     for strategy_name in config.get("strategies", {}):
         for tool in VALID_TOOLS if strategy_name == "quota_primer" else ["codex"]:
