@@ -404,6 +404,24 @@ def validate_config(config: dict[str, Any]) -> list[str]:
         errors.append("schedules must be an array")
         schedules = []
 
+    global_config = config.get("global", {})
+    if not isinstance(global_config, dict):
+        errors.append("global must be an object")
+        global_config = {}
+    # build_run_plan and the schedule check read these as integers; a bad value would stop them with a traceback
+    for key, minimum in [("timeout_seconds", 1), ("max_total_runs_per_day", 0)]:
+        if key not in global_config:
+            continue
+        raw = global_config[key]
+        try:
+            if isinstance(raw, bool) or (isinstance(raw, float) and not raw.is_integer()):
+                raise ValueError
+            value = int(raw)  # the same conversion the run uses, so "120" stays fine
+        except (TypeError, ValueError, OverflowError):
+            value = None
+        if value is None or value < minimum:
+            errors.append(f"global {key} must be an integer of at least {minimum}")
+
     for project_name, project in projects.items():
         if not isinstance(project, dict):
             errors.append(f"project {project_name} must be an object")
