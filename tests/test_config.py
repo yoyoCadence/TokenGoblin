@@ -62,6 +62,22 @@ class ConfigTest(unittest.TestCase):
         next(iter(edits["strategies"].values()))["allow_file_edits"] = True
         self.assertTrue(any("allow_file_edits must be false" in e for e in self.app.validate_config(edits)))
 
+    def test_global_settings(self):
+        def errors_with(**values):
+            config = copy.deepcopy(self.good)
+            config["global"].update(values)
+            return self.app.validate_config(config)
+
+        self.assertEqual(errors_with(timeout_seconds=30, max_total_runs_per_day=0), [])
+        self.assertEqual(errors_with(timeout_seconds="120"), [])   # the run converts it the same way
+        for key, value in [("timeout_seconds", 0), ("timeout_seconds", "abc"), ("timeout_seconds", 1.5), ("timeout_seconds", None),
+                           ("max_total_runs_per_day", -1), ("max_total_runs_per_day", True)]:
+            with self.subTest(key=key, value=value):
+                self.assertTrue(any(f"global {key} must be an integer" in e for e in errors_with(**{key: value})))
+        broken = copy.deepcopy(self.good)
+        broken["global"] = []
+        self.assertIn("global must be an object", self.app.validate_config(broken))
+
     def test_save_config_refuses_an_invalid_config(self):
         with self.assertRaises(self.app.TokenGoblinError):
             self.app.save_config(self.with_schedule(tool=["claude"]))
