@@ -1394,6 +1394,17 @@ def print_report(args: argparse.Namespace) -> None:
         )
 
 
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+}
+
+
 class TokenGoblinHandler(BaseHTTPRequestHandler):
     server_version = f"{APP_NAME}/{APP_VERSION}"
 
@@ -1447,8 +1458,8 @@ class TokenGoblinHandler(BaseHTTPRequestHandler):
                 )
                 self.send_json({"runs": runs})
             elif path.startswith("/api/run/"):
-                run_id = int(path.rsplit("/", 1)[-1])
-                detail = get_run_detail(run_id)
+                tail = path.rsplit("/", 1)[-1]
+                detail = get_run_detail(int(tail)) if tail.isdigit() else None
                 if not detail:
                     self.send_error_json("Run not found", HTTPStatus.NOT_FOUND)
                 else:
@@ -1511,7 +1522,9 @@ class TokenGoblinHandler(BaseHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         content = full_path.read_bytes()
-        content_type = mimetypes.guess_type(str(full_path))[0] or "application/octet-stream"
+        # Python's mimetypes reads the Windows registry, where other software can map .js or .css to text/plain;
+        # a browser then refuses the stylesheet. The UI's own file types are fixed here.
+        content_type = STATIC_TYPES.get(full_path.suffix.lower()) or mimetypes.guess_type(str(full_path))[0] or "application/octet-stream"
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
