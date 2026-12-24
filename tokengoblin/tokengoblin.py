@@ -447,26 +447,30 @@ def validate_config(config: dict[str, Any]) -> list[str]:
             errors.append(f"schedule {name} is duplicated")
         seen_schedule_names.add(name)
 
+        # a list or object here would make the membership tests below raise instead of report
         project = schedule.get("project")
         tool = schedule.get("tool")
         strategy = schedule.get("strategy")
-        if project not in projects:
+        if not isinstance(project, str) or project not in projects:
             errors.append(f"schedule {name or index}: project does not exist")
-        if tool not in VALID_TOOLS:
+        if not isinstance(tool, str) or tool not in VALID_TOOLS:
             errors.append(f"schedule {name or index}: tool must be claude or codex")
-        if strategy not in strategies:
+        if not isinstance(strategy, str) or strategy not in strategies:
             errors.append(f"schedule {name or index}: strategy does not exist")
         if parse_hhmm(str(schedule.get("time", ""))) is None:
             errors.append(f"schedule {name or index}: time must be HH:MM")
         days = schedule.get("days", [])
         if not isinstance(days, list) or not days:
             errors.append(f"schedule {name or index}: days must be a non-empty array")
-        elif any(day not in VALID_DAYS for day in days):
+        elif any(not isinstance(day, str) or day not in VALID_DAYS for day in days):
             errors.append(f"schedule {name or index}: days must use mon/tue/wed/thu/fri/sat/sun")
         for numeric_key in ["cooldown_minutes", "max_runs_per_day"]:
+            raw = schedule.get(numeric_key, 0)
             try:
-                value = int(schedule.get(numeric_key, 0))
-            except (TypeError, ValueError):
+                if isinstance(raw, bool) or (isinstance(raw, float) and not raw.is_integer()):
+                    raise ValueError
+                value = int(raw)
+            except (TypeError, ValueError, OverflowError):
                 errors.append(f"schedule {name or index}: {numeric_key} must be an integer")
                 continue
             if value < 0:
