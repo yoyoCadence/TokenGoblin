@@ -880,8 +880,13 @@ def run_strategy(
             cwd=str(plan.cwd),
             capture_output=True,
             text=True,
+            # Claude Code and Codex print UTF-8; without this, Windows decodes with the console code page (cp950 on
+            # zh-TW) and every Chinese character in the logs turns into replacement marks.
+            encoding="utf-8",
             timeout=plan.timeout_seconds,
             errors="replace",
+            # the prompt is an argument; nothing should wait on the scheduler's (or the UI server's) stdin
+            stdin=subprocess.DEVNULL,
             shell=False,
         )
         stdout = completed.stdout or ""
