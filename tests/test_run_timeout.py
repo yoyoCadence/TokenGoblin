@@ -46,5 +46,26 @@ class RunTimeoutTest(unittest.TestCase):
         self.assertEqual(row["status"], "timeout")  # not left as "running"
 
 
+class RunOutputTest(RunTimeoutTest):
+    def test_output_is_read_as_utf8_and_stdin_is_closed(self):
+        seen = {}
+
+        def fake_run(args, **kwargs):
+            seen.update(kwargs)
+            # what a UTF-8 CLI prints, decoded the way the call asks for
+            raw = "完成 ✓".encode("utf-8")
+            return subprocess.CompletedProcess(args, 0, stdout=raw.decode(kwargs.get("encoding") or "cp950", kwargs.get("errors", "strict")), stderr="")
+
+        self.app.subprocess.run = fake_run
+        try:
+            result = self.app.run_strategy("demo", "claude", "quota_primer")
+        finally:
+            self.app.subprocess.run = subprocess.run
+        self.assertEqual(seen.get("encoding"), "utf-8")
+        self.assertIs(seen.get("stdin"), subprocess.DEVNULL)
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["stdout_preview"], "完成 ✓")
+
+
 if __name__ == "__main__":
     unittest.main()
