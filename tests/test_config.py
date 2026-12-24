@@ -27,6 +27,24 @@ class ConfigTest(unittest.TestCase):
         config["schedules"] = [schedule]
         return config
 
+    def doctor_timezone(self, name):
+        config = copy.deepcopy(self.good)
+        config["global"]["timezone"] = name
+        self.app.ensure_dirs()
+        self.app.CONFIG_PATH.write_text(self.app.pretty_json(config), encoding="utf-8")
+        return next(c for c in self.app.doctor_checks()["checks"] if c["name"] == "timezone")
+
+    def test_doctor_reports_the_configured_timezone(self):
+        check = self.doctor_timezone("Asia/Taipei")
+        self.assertTrue(check["ok"])
+        self.assertEqual(check["timezone"], "Asia/Taipei")
+
+    def test_doctor_warns_when_the_timezone_cannot_be_used(self):
+        check = self.doctor_timezone("Asia/Taipe")
+        self.assertFalse(check["ok"])
+        self.assertIn("tzdata", check["message"])
+        self.assertIn("Asia/Taipe", check["message"])
+
     def test_default_config_is_valid(self):
         self.assertEqual(self.app.validate_config(self.good), [])
         self.assertEqual(self.app.validate_config(self.with_schedule()), [])
